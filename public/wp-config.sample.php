@@ -28,6 +28,9 @@ $table_prefix = Env::get("DB_TABLE_PFX", "wp_");
 /** デバッグ表示（env.ini の WP_DEBUG。本番は 0、開発環境だけ 1） */
 define( 'WP_DEBUG', Env::bool("WP_DEBUG"));
 
+/** PHP のエラーログを private/log/YYYY-MM-php-error.log に貯める（env の WP_ERROR_LOG。既定で有効） */
+WpConfig::errorLog();
+
 /* 独自の設定はこの間に書く */
 
 

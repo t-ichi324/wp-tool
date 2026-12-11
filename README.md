@@ -23,7 +23,8 @@ WordPress サイトで使い回す自分用の共通ツール。
 │   ├─ env.ini                      … 環境ごとの設定（DB 情報・トークンなど。git管理外。こちらが優先）
 │   ├─ env.default.ini.sample / env.ini.sample … それぞれのひな形
 │   ├─ wp-keys.php                  … WordPress のログインキー（初回アクセス時に自動生成。git管理外）
-│   └─ whitelist.txt / log/         … ログインIP制限の許可リスト・ログ（git管理外）
+│   ├─ whitelist.txt                … ログインIP制限の許可リスト（git管理外）
+│   └─ log/                         … ログ（git管理外）。YYYY-MM-access.log＝ログイン、YYYY-MM-php-error.log＝PHP のエラー
 └─ public/                          ← 公開ディレクトリ（WordPress 本体）
     ├─ wp-config.sample.php         … wp-config.php のひな形。秘密を含まず、DB 情報は env.ini・キーは wp-keys.php から読む
     ├─ wp-content/mu-plugins/private-boot.php  … private/wp-boot.php を読む
@@ -58,7 +59,7 @@ WordPress・バックアップ・IP許可追加は、同じ設定を共用する
 | `Url` | URL。`Url::root()` / `Url::themes()` / `Url::upload()` |
 | `Asset` | テーマの js / css / img の URL（`?v=更新日時` 付きも可）。フォルダは env の `DIR_ASSET_*` |
 | `LoginLog` | ログインIP制限のログ（日本時間・列揃え・制御文字除去） |
-| `WpConfig` | wp-config.php 用。ログインキー8つを `wp-keys.php` から読んで define（無ければ自動生成、壊れていれば停止） |
+| `WpConfig` | wp-config.php 用。ログインキー8つを `wp-keys.php` から読んで define（無ければ自動生成、壊れていれば停止）。`errorLog()` で PHP のエラーログを `private/log/` へ |
 | `WpFeature` | 共通機能の基底クラス（env の ON/OFF の仕組み） |
 | `WpSecurity` / `WpAdmin` / `WpTidy` | 共通機能（下表） |
 
@@ -153,6 +154,24 @@ return [
 1. サーバーの `private/wp-keys.php` を削除する
 2. 次のアクセスで新しいキーが自動で作られる
 3. その時点でログイン中の人は**全員ログアウト**される（投稿などのデータは消えない）。人の少ない時間に行う
+
+### PHP のエラーログ（private/log/YYYY-MM-php-error.log）
+
+wp-config.php の `WpConfig::errorLog();` で、PHP のエラーを Web 非公開の `private/log/` に月ごとに貯める。
+env の `WP_ERROR_LOG`（既定 1）で ON/OFF。
+
+| 環境 | 記録されるもの |
+|---|---|
+| 本番（`WP_DEBUG = 0`） | 致命的エラー（画面が真っ白・「重大なエラー」になる原因）と警告。画面には出さない |
+| 開発（`WP_DEBUG = 1`） | 上に加えて Notice / Deprecated も全部（`WP_DEBUG_LOG` にこのファイルが指定される） |
+
+- WordPress 標準の `wp-content/debug.log` は使わない（公開ディレクトリ内なので、外から読まれることがある）
+- 行頭の日時は **UTC**（日本時間は +9 時間）。WordPress が PHP の時刻を UTC にするため
+- 1か月分が `WP_ERROR_LOG_MAX_MB`（既定 50MB）を超えたら、その月はもう書かない（同じ警告が毎回出続けてディスクを埋めないように）。
+  自動削除はしないので、古い月のファイルはときどき消す
+- wp-config.php で `WP_DEBUG_LOG` を自分で define しているときは、そちらが優先（`errorLog()` は何もしない）
+- **既存サイトの wp-config.php には、`define( 'WP_DEBUG', … );` の下に `WpConfig::errorLog();` の1行を足す**
+  （wp-config.sample.php をコピーし直してもよい）
 
 ### 本番（FTP）に上げるとき
 
