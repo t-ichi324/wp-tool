@@ -1,0 +1,12 @@
+# OS / editor
+.DS_Store
+Thumbs.db
+*:Zone.Identifier
+
+# サイトごとの設定・データ（DB接続情報・パスワード・許可IP・ログ）。ひな形の env.ini.sample だけ管理する
+private/*.ini
+private/whitelist.txt
+private/log/
+# ログインキー（初回アクセス時に自動生成。環境ごとに別）と、生成途中の一時ファイル
+private/wp-keys.php
+private/wp-keys.php.tmp-*
